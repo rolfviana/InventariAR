@@ -3,9 +3,13 @@ const config = window.INVENTARIAR_CONFIG || {};
 const state = {
   token: sessionStorage.getItem("inventariar_token") || "",
   user: JSON.parse(sessionStorage.getItem("inventariar_user") || "null"),
+  theme: localStorage.getItem("inventariar.theme") === "light" ? "light" : "dark",
   items: [],
   filter: ""
 };
+
+document.documentElement.dataset.theme = state.theme;
+document.documentElement.style.colorScheme = state.theme;
 
 const icon = {
   grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
@@ -79,29 +83,59 @@ function signOut() {
   sessionStorage.removeItem("inventariar_user");
 }
 
+function bindThemeToggle() {
+  const button = document.querySelector("#theme-toggle");
+  if (!button) return;
+  button.addEventListener("click", () => {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("inventariar.theme", state.theme);
+    document.documentElement.dataset.theme = state.theme;
+    document.documentElement.style.colorScheme = state.theme;
+    button.textContent = state.theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO";
+  });
+}
+
 function renderLogin() {
   const signUp = new URLSearchParams(location.hash.split("?")[1] || "").get("cadastro") === "1";
   root.innerHTML = `
-    <main class="login-page">
-      <a class="brand brand-login" href="#/"><span class="brand-mark">I</span><span>Inventari<span class="brand-accent">AR</span></span></a>
-      <section class="login-card">
-        <p class="eyebrow">— ${signUp ? "Nova conta" : "Login"}</p>
-        <h1>${signUp ? "Crie seu acesso." : "Bem-vindo de volta."}</h1>
-        <p class="muted">${signUp ? "Crie uma conta para acessar o inventário." : "Entre para acessar o painel de inventário."}</p>
-        <div id="notice" class="notice" hidden></div>
-        <form id="login-form" class="stack">
-          ${signUp ? '<label>Nome<input name="nome" required maxlength="120" autocomplete="name" placeholder="Seu nome"></label>' : ""}
-          <label>E-mail<input name="email" type="email" required autocomplete="email" placeholder="voce@empresa.com"></label>
-          <label>Senha<input name="password" type="password" required minlength="8" autocomplete="${signUp ? "new-password" : "current-password"}" placeholder="Mínimo de 8 caracteres"></label>
-          <button class="button button-primary" type="submit">${signUp ? "Criar conta" : "Entrar"} ${icon.arrow}</button>
-        </form>
-        <p class="login-switch">${signUp ? "Já tem acesso?" : "Ainda não tem conta?"}
-          <a href="#/login${signUp ? "" : "?cadastro=1"}">${signUp ? "Entrar" : "Criar conta"}</a>
-        </p>
-        <p class="small-note">Sua conta fica no banco local deste projeto.</p>
+    <main class="login-layout">
+      <aside class="login-brand-panel">
+        <a class="brand" href="#/" aria-label="InventariAR"><span class="brand-mark">I</span><span>Inventari<span class="brand-accent">AR</span></span></a>
+        <div class="login-brand-copy">
+          <p class="eyebrow">PATRIMÔNIO · INVENTÁRIO</p>
+          <h1>Inventário,<br>enxergado<br>de outro ângulo.</h1>
+          <p>Cadastre e acompanhe os equipamentos com a perspectiva certa.</p>
+        </div>
+        <span class="login-brand-foot">INVENTARIAR · PROJETO ACADÊMICO</span>
+      </aside>
+      <section class="login-main">
+        <header class="login-topbar">
+          <span class="login-access-label">Acesso restrito</span>
+          <div class="login-top-actions">
+            <button type="button" class="theme-toggle" id="theme-toggle">${state.theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</button>
+            <a href="#/" class="login-home-link">← Início</a>
+          </div>
+        </header>
+        <div class="login-content">
+          <p class="eyebrow">— ${signUp ? "Nova conta" : "Login"}</p>
+          <h1>${signUp ? "Crie seu<br>acesso." : "Bem-vindo<br>de volta."}</h1>
+          <p class="muted">${signUp ? "Crie uma conta para acessar o inventário." : "Entre para acessar o painel de inventário."}</p>
+          <div id="notice" class="notice" hidden></div>
+          <form id="login-form" class="stack">
+            ${signUp ? '<label>Nome<input name="nome" required maxlength="120" autocomplete="name" placeholder="Seu nome"></label>' : ""}
+            <label>E-mail<input name="email" type="email" required autocomplete="email" placeholder="voce@empresa.com"></label>
+            <label>Senha<input name="password" type="password" required minlength="8" autocomplete="${signUp ? "new-password" : "current-password"}" placeholder="Mínimo de 8 caracteres"></label>
+            <button class="button button-primary" type="submit">${signUp ? "Criar conta" : "Entrar"} ${icon.arrow}</button>
+          </form>
+          <p class="login-switch">${signUp ? "Já tem acesso?" : "Ainda não tem conta?"}
+            <a href="#/login${signUp ? "" : "?cadastro=1"}">${signUp ? "Entrar" : "Criar conta"}</a>
+          </p>
+          <p class="small-note">Sua conta fica no banco local deste projeto.</p>
+        </div>
       </section>
     </main>`;
 
+  bindThemeToggle();
   document.querySelector("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -131,30 +165,45 @@ function renderLogin() {
 
 function appFrame(title, active, content) {
   const email = state.user?.email || "Conta conectada";
+  const nav = [
+    ["dashboard", "DASHBOARD", "/dashboard"],
+    ["equipamentos", "EQUIPAMENTOS", "/equipamentos"],
+    ["cadastrar", "CADASTRAR", "/cadastrar"]
+  ];
+  const navLinks = nav.map(([key, label, route]) =>
+    `<a class="${active === key ? "active" : ""}" href="#${route}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`
+  ).join("");
   root.innerHTML = `
     <div class="app-shell">
-      <aside class="sidebar">
-        <a class="brand" href="#/dashboard"><span class="brand-mark">I</span><span>Inventari<span class="brand-accent">AR</span></span></a>
-        <p class="nav-caption">PATRIMÔNIO</p>
-        <nav class="side-nav">
-          <a class="${active === "dashboard" ? "active" : ""}" href="#/dashboard">${icon.grid}<span>Visão geral</span></a>
-          <a class="${active === "equipamentos" ? "active" : ""}" href="#/equipamentos">${icon.box}<span>Equipamentos</span></a>
-          <a class="${active === "cadastrar" ? "active" : ""}" href="#/cadastrar">${icon.plus}<span>Novo cadastro</span></a>
-        </nav>
-        <div class="sidebar-bottom">
-          <div class="account"><span class="avatar">${esc(email.slice(0, 1).toUpperCase())}</span><span class="account-email">${esc(email)}</span></div>
-          <button class="button button-quiet" id="logout">${icon.logout}<span>Sair</span></button>
-          <p class="sidebar-foot">InventariAR · Projeto acadêmico</p>
+      <div class="announcement">Sistema de inventário · Menos trabalho manual · Mais visibilidade em tempo real</div>
+      <header class="site-header">
+        <div class="header-inner">
+          <a class="brand" href="#/dashboard" aria-label="InventariAR"><span class="brand-mark">I</span><span>Inventari<span class="brand-accent">AR</span></span></a>
+          <nav class="main-nav" aria-label="Navegação principal">${navLinks}</nav>
+          <div class="header-actions">
+            <span class="live-pill"><i></i> LIVE</span>
+            <button type="button" class="theme-toggle" id="theme-toggle">${state.theme === "dark" ? "TEMA CLARO" : "TEMA ESCURO"}</button>
+            <button class="button button-secondary logout-button" id="logout">${icon.logout}<span>Sair</span></button>
+          </div>
         </div>
-      </aside>
+        <nav class="mobile-nav" aria-label="Navegação móvel">${navLinks}</nav>
+      </header>
       <main class="main-content">
-        <header class="topbar"><span class="topbar-label">Inventário / ${esc(title)}</span><span class="live-pill"><i></i> Dados da API</span></header>
+        <div class="route-meta-wrap">
+          <div class="route-meta"><span>Inventário / ${esc(title)}</span><span>${esc(email)}</span></div>
+        </div>
         <div class="content-wrap">
           <div id="notice" class="notice" hidden></div>
           ${content}
         </div>
       </main>
+      <footer class="site-footer">
+        <span>© 2026 INVENTARIAR</span>
+        <span>PATRIMÔNIO ORGANIZADO, DECISÕES MELHORES</span>
+        <span>DADOS DA API FLASK</span>
+      </footer>
     </div>`;
+  bindThemeToggle();
   document.querySelector("#logout").addEventListener("click", () => {
     signOut();
     setRoute("/login");
@@ -201,19 +250,75 @@ async function loadEquipment(query = "") {
 function dashboardContent(items) {
   const active = items.filter((item) => item.status === "ativo").length;
   const inactive = items.length - active;
-  const attention = items.filter((item) => item.condicao === "ruim" || item.condicao === "regular").length;
   const categories = new Set(items.map((item) => item.categoria)).size;
   const latest = [...items].sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).slice(0, 5);
+  const conditions = [
+    ["Excelente", "excelente"],
+    ["Bom", "bom"],
+    ["Aceitável", "aceitavel"],
+    ["Regular", "regular"],
+    ["Ruim", "ruim"]
+  ].map(([label, key]) => ({
+    label,
+    count: items.filter((item) => item.condicao === key).length
+  }));
+  const statusMax = Math.max(active, inactive, 1);
+  const conditionMax = Math.max(...conditions.map((condition) => condition.count), 1);
+  const monthlyCounts = new Map();
+  items.forEach((item) => {
+    const month = item.criadoEm.slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(month)) {
+      monthlyCounts.set(month, (monthlyCounts.get(month) || 0) + 1);
+    }
+  });
+  const months = [...monthlyCounts.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-6);
+  const monthlyMax = Math.max(...months.map(([, count]) => count), 1);
+  const statusBars = [
+    ["Ativos", active, "chart-bar-active"],
+    ["Inativos", inactive, "chart-bar-inactive"]
+  ].map(([label, count, className]) => `
+    <div class="chart-row">
+      <div class="chart-row-label"><span>${label}</span><strong>${count}</strong></div>
+      <div class="chart-track"><span class="${className}" style="width:${Math.round(count / statusMax * 100)}%"></span></div>
+    </div>`).join("");
+  const conditionBars = conditions.map((condition) => `
+    <div class="chart-row">
+      <div class="chart-row-label"><span>${condition.label}</span><strong>${condition.count}</strong></div>
+      <div class="chart-track"><span class="chart-bar-condition" style="width:${Math.round(condition.count / conditionMax * 100)}%"></span></div>
+    </div>`).join("");
+  const monthBars = months.length
+    ? months.map(([month, count]) => {
+      const label = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" })
+        .format(new Date(`${month}-01T12:00:00`));
+      return `<div class="month-column" aria-label="${esc(label)}: ${count} cadastro(s)">
+        <strong>${count}</strong><span class="month-bar" style="height:${Math.max(8, Math.round(count / monthlyMax * 100))}%"></span><small>${esc(label)}</small>
+      </div>`;
+    }).join("")
+    : '<p class="muted">Os cadastros aparecerão aqui após o primeiro registro.</p>';
   return `
     <section class="page-heading">
-      <div><p class="eyebrow">— Painel de controle</p><h1>Visão geral do patrimônio.</h1><p class="muted">Acompanhe os equipamentos cadastrados e suas condições atuais.</p></div>
+      <div><p class="eyebrow">— 01 / Dashboard</p><h1>Visão geral<br>do patrimônio.</h1><p class="muted">Acompanhe os equipamentos cadastrados e suas condições atuais.</p></div>
       <a class="button button-primary" href="#/cadastrar">${icon.plus} Novo equipamento</a>
     </section>
     <section class="stats-grid">
-      <article class="stat-card"><span class="stat-label">Equipamentos</span><strong>${items.length}</strong><span class="stat-caption">Registros no banco</span></article>
-      <article class="stat-card"><span class="stat-label">Ativos</span><strong>${active}</strong><span class="stat-caption">${inactive} inativos</span></article>
-      <article class="stat-card"><span class="stat-label">Precisam de atenção</span><strong>${attention}</strong><span class="stat-caption">Condição regular ou ruim</span></article>
+      <article class="stat-card"><span class="stat-label">Total</span><strong>${items.length}</strong><span class="stat-caption">Registros no banco</span></article>
+      <article class="stat-card"><span class="stat-label">Ativos</span><strong>${active}</strong><span class="stat-caption">Status operacional</span></article>
+      <article class="stat-card"><span class="stat-label">Inativos</span><strong>${inactive}</strong><span class="stat-caption">Fora de operação</span></article>
       <article class="stat-card"><span class="stat-label">Categorias</span><strong>${categories}</strong><span class="stat-caption">Tipos cadastrados</span></article>
+    </section>
+    <section class="chart-grid" aria-label="Resumo do inventário">
+      <article class="panel chart-panel">
+        <div class="panel-heading"><div><p class="eyebrow">— Status operacional</p><h2>Ativos vs Inativos</h2></div><span class="chart-caption">STATUS ATUAL</span></div>
+        <div class="chart-content">${statusBars}</div>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-heading"><div><p class="eyebrow">— Estado de conservação</p><h2>Condição dos itens</h2></div><span class="chart-caption">POR CATEGORIA</span></div>
+        <div class="chart-content">${conditionBars}</div>
+      </article>
+      <article class="panel chart-panel month-panel">
+        <div class="panel-heading"><div><p class="eyebrow">— Cadastros por mês</p><h2>Evolução do inventário</h2></div><span class="chart-caption">NOVOS REGISTROS</span></div>
+        <div class="month-chart">${monthBars}</div>
+      </article>
     </section>
     <section class="panel">
       <div class="panel-heading"><div><p class="eyebrow">— Atualizações recentes</p><h2>Últimos equipamentos</h2></div><a class="text-link" href="#/equipamentos">Ver todos ${icon.arrow}</a></div>
@@ -235,29 +340,64 @@ async function renderDashboard() {
   bindTableActions();
 }
 
-function renderEquipmentPage(items = state.items, query = "") {
+function renderEquipmentPage(items = state.items, query = "", status = "todos", condition = "todas") {
   appFrame("Equipamentos", "equipamentos", `
     <section class="page-heading">
-      <div><p class="eyebrow">— Gestão de patrimônio</p><h1>Equipamentos.</h1><p class="muted">Pesquise por tombamento, nome, categoria ou localização.</p></div>
+      <div><p class="eyebrow">— 02 / Patrimônio</p><h1>Todos os<br>equipamentos.</h1><p class="muted">Pesquise por tombamento, nome, categoria ou localização.</p></div>
       <a class="button button-primary" href="#/cadastrar">${icon.plus} Novo equipamento</a>
     </section>
     <section class="panel">
       <form class="filter-form" id="search-form">
         <label class="search-field">${icon.search}<input name="busca" value="${esc(query)}" placeholder="Buscar equipamento..." aria-label="Buscar equipamento"></label>
+        <select name="status" id="filter-status" aria-label="Filtrar por status">
+          <option value="todos"${status === "todos" ? " selected" : ""}>STATUS · TODOS</option>
+          <option value="ativo"${status === "ativo" ? " selected" : ""}>ATIVO</option>
+          <option value="inativo"${status === "inativo" ? " selected" : ""}>INATIVO</option>
+        </select>
+        <select name="condicao" id="filter-condition" aria-label="Filtrar por condição">
+          <option value="todas"${condition === "todas" ? " selected" : ""}>CONDIÇÃO · TODAS</option>
+          <option value="excelente"${condition === "excelente" ? " selected" : ""}>EXCELENTE</option>
+          <option value="bom"${condition === "bom" ? " selected" : ""}>BOM</option>
+          <option value="aceitavel"${condition === "aceitavel" ? " selected" : ""}>ACEITÁVEL</option>
+          <option value="regular"${condition === "regular" ? " selected" : ""}>REGULAR</option>
+          <option value="ruim"${condition === "ruim" ? " selected" : ""}>RUIM</option>
+        </select>
         <button class="button button-secondary" type="submit">Buscar</button>
       </form>
-      <div id="equipment-list">${equipmentTable(items)}</div>
+      <p class="equipment-count" id="equipment-count" aria-live="polite"></p>
+      <div id="equipment-list"></div>
     </section>`);
-  document.querySelector("#search-form").addEventListener("submit", async (event) => {
+  const searchForm = document.querySelector("#search-form");
+  const statusFilter = document.querySelector("#filter-status");
+  const conditionFilter = document.querySelector("#filter-condition");
+  function updateList() {
+    const filtered = items.filter((item) =>
+      (statusFilter.value === "todos" || item.status === statusFilter.value) &&
+      (conditionFilter.value === "todas" || item.condicao === conditionFilter.value)
+    );
+    document.querySelector("#equipment-count").textContent = `${filtered.length} de ${items.length} equipamentos`;
+    const list = document.querySelector("#equipment-list");
+    if (items.length && !filtered.length) {
+      list.innerHTML = '<div class="empty-state"><div class="empty-icon">' + icon.box + '</div><h3>Nenhum equipamento encontrado</h3><p>Altere os filtros para ver outros resultados.</p></div>';
+    } else {
+      list.innerHTML = equipmentTable(filtered);
+      bindTableActions();
+    }
+  }
+  statusFilter.addEventListener("change", updateList);
+  conditionFilter.addEventListener("change", updateList);
+  updateList();
+  searchForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const value = new FormData(event.currentTarget).get("busca").trim();
+    const selectedStatus = statusFilter.value;
+    const selectedCondition = conditionFilter.value;
     try {
-      renderEquipmentPage(await loadEquipment(value), value);
+      renderEquipmentPage(await loadEquipment(value), value, selectedStatus, selectedCondition);
     } catch (error) {
       showNotice(error.message);
     }
   });
-  bindTableActions();
 }
 
 async function renderEquipmentList() {
@@ -290,7 +430,7 @@ function optionList(values, selected) {
 
 function renderCreatePage() {
   appFrame("Novo cadastro", "cadastrar", `
-    <section class="page-heading"><div><p class="eyebrow">— Cadastro</p><h1>Novo equipamento.</h1><p class="muted">Preencha os dados principais do patrimônio.</p></div></section>
+    <section class="page-heading"><div><p class="eyebrow">— 03 / Cadastro</p><h1>Novo<br>equipamento.</h1><p class="muted">Preencha os dados principais do patrimônio.</p></div></section>
     <section class="panel form-panel"><div id="notice" class="notice" hidden></div>${equipmentForm()}</section>`);
   document.querySelector("#equipment-form").addEventListener("submit", async (event) => {
     event.preventDefault();

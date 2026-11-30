@@ -2,7 +2,7 @@
 
 Projeto acadêmico de Rodolfo Viana e Yngride Gabrielle Nascimento Santos para controle de patrimônio, desenvolvido no contexto da atividade de Desenvolvimento Web e Banco de Dados.
 
-A primeira versão visual foi criada no Lovable. Para execução local, a interface foi reconstruída em HTML, CSS e JavaScript e integrada à API Flask e ao PostgreSQL. Esta versão local não inclui todos os recursos da versão visual original, como câmera e realidade aumentada.
+A interface local foi construída em HTML, CSS e JavaScript e integrada à API Flask e ao PostgreSQL.
 
 ## Estrutura
 
@@ -96,7 +96,7 @@ O relatório pode ser testado pela API. A procedure `inventariar.gerar_relatorio
 
 ## Frontend local
 
-Depois de copiar `frontend/config.example.js` para `frontend/config.js`, a interface aponta para a API local em `http://127.0.0.1:5000`. Não é necessário configurar conta ou serviço externo de login.
+Depois de copiar `frontend/config.example.js` para `frontend/config.js`, a interface aponta para a API local em `http://127.0.0.1:5000`. A apresentação visual foi adaptada com a navegação superior, tipografia, cores, alternância de tema, indicadores e filtros da versão de referência. Os gráficos do painel são calculados no navegador a partir dos equipamentos retornados pela API. Não é necessário configurar conta ou serviço externo de login.
 
 Em outro terminal, na raiz do workspace:
 
